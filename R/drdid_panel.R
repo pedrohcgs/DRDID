@@ -156,21 +156,16 @@ drdid_panel <-function(y1, y0, D, covariates, i.weights = NULL,
   wols.eX <- weights.ols * (deltaY - out.delta) * int.cov
   #XpX <- opt_crossprod(wols.x, int.cov, n)
   XpX <- base::crossprod(wols.x, int.cov)/n
-  # Check if XpX is invertible
-  if ( base::rcond(XpX) < .Machine$double.eps) {
-    stop("The regression design matrix is singular. Consider removing some covariates.")
-  }
-  XpX.inv <- solve(XpX)
+  XpX.inv <- inverse_inference_gram(
+    XpX, "regression design matrix", int.cov, weights.ols)
   asy.lin.rep.wols <-  wols.eX %*% XpX.inv
 
   # Asymptotic linear representation of logit's beta's
   score.ps <- i.weights * (D - ps.fit) * int.cov
   #Hessian.ps <- solve(t(int.cov) %*% (W * int.cov)) * n
   XtWX.ps <- base::crossprod(int.cov, W * int.cov)
-  if (base::rcond(XtWX.ps) < .Machine$double.eps) {
-    stop("The propensity score design matrix is singular. Consider removing some covariates.")
-  }
-  Hessian.ps <- chol2inv(chol(XtWX.ps)) * n
+  Hessian.ps <- inverse_inference_gram(
+    XtWX.ps, "propensity score design matrix", int.cov, W, use_chol = TRUE) * n
   asy.lin.rep.ps <- score.ps %*% Hessian.ps
 
 
