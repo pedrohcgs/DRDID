@@ -206,11 +206,8 @@ drdid_rc <-function(y, post, D, covariates, i.weights = NULL,
   wols.eX.pre <- weights.ols.pre * (y - out.y.cont.pre) * int.cov
   #XpX_pre <- opt_crossprod(wols.x.pre, int.cov, n)
   XpX_pre <- base::crossprod(wols.x.pre, int.cov)/n
-  # Check if XpX is invertible
-  if ( base::rcond(XpX_pre) < .Machine$double.eps) {
-    stop("The regression design matrix for pre-treatment is singular. Consider removing some covariates.")
-  }
-  XpX.inv.pre <- solve(XpX_pre)
+  XpX.inv.pre <- inverse_inference_gram(
+    XpX_pre, "regression design matrix for pre-treatment", int.cov, weights.ols.pre)
   asy.lin.rep.ols.pre <-  wols.eX.pre %*% XpX.inv.pre
 
   # Asymptotic linear representation of OLS parameters in post-period, control group
@@ -219,11 +216,8 @@ drdid_rc <-function(y, post, D, covariates, i.weights = NULL,
   wols.eX.post <- weights.ols.post * (y - out.y.cont.post) * int.cov
   #XpX_post <- opt_crossprod(wols.x.post, int.cov, n)
   XpX_post <- base::crossprod(wols.x.post, int.cov)/n
-  # Check if XpX is invertible
-  if ( base::rcond(XpX_post) < .Machine$double.eps) {
-    stop("The regression design matrix for post-treatment is singular. Consider removing some covariates.")
-  }
-  XpX.inv.post <- solve(XpX_post)
+  XpX.inv.post <- inverse_inference_gram(
+    XpX_post, "regression design matrix for post-treatment", int.cov, weights.ols.post)
   asy.lin.rep.ols.post <-  wols.eX.post %*% XpX.inv.post
 
   # Asymptotic linear representation of OLS parameters in pre-period, treated
@@ -232,11 +226,8 @@ drdid_rc <-function(y, post, D, covariates, i.weights = NULL,
   wols.eX.pre.treat <- weights.ols.pre.treat * (y - out.y.treat.pre) * int.cov
   #XpX_pre_treat <- opt_crossprod(wols.x.pre.treat, int.cov, n)
   XpX_pre_treat <- base::crossprod(wols.x.pre.treat, int.cov)/n
-  # Check if XpX is invertible
-  if ( base::rcond(XpX_pre_treat) < .Machine$double.eps) {
-    stop("The regression design matrix for pre-treatment is singular. Consider removing some covariates.")
-  }
-  XpX.inv.pre.treat <- solve(XpX_pre_treat)
+  XpX.inv.pre.treat <- inverse_inference_gram(
+    XpX_pre_treat, "regression design matrix for pre-treatment", int.cov, weights.ols.pre.treat)
   asy.lin.rep.ols.pre.treat <-  wols.eX.pre.treat %*% XpX.inv.pre.treat
 
 
@@ -246,20 +237,15 @@ drdid_rc <-function(y, post, D, covariates, i.weights = NULL,
   wols.eX.post.treat <- weights.ols.post.treat * (y - out.y.treat.post) * int.cov
   #XpX_post_treat <- opt_crossprod(wols.x.post.treat, int.cov, n)
   XpX_post_treat <- base::crossprod(wols.x.post.treat, int.cov)/n
-  # Check if XpX is invertible
-  if ( base::rcond(XpX_post_treat) < .Machine$double.eps) {
-    stop("The regression design matrix for post-treatment is singular. Consider removing some covariates.")
-  }
-  XpX.inv.post.treat <- solve(XpX_post_treat)
+  XpX.inv.post.treat <- inverse_inference_gram(
+    XpX_post_treat, "regression design matrix for post-treatment", int.cov, weights.ols.post.treat)
   asy.lin.rep.ols.post.treat <-  wols.eX.post.treat %*% XpX.inv.post.treat
 
   # Asymptotic linear representation of logit's beta's
   score.ps <- i.weights * (D - ps.fit) * int.cov
   XtWX.ps <- base::crossprod(int.cov, W * int.cov)
-  if (base::rcond(XtWX.ps) < .Machine$double.eps) {
-    stop("The propensity score design matrix is singular. Consider removing some covariates.")
-  }
-  Hessian.ps <- chol2inv(chol(XtWX.ps)) * n
+  Hessian.ps <- inverse_inference_gram(
+    XtWX.ps, "propensity score design matrix", int.cov, W, use_chol = TRUE) * n
   asy.lin.rep.ps <-  score.ps %*% Hessian.ps
   #-----------------------------------------------------------------------------
   # Now, the influence function of the "treat" component
